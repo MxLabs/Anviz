@@ -6,6 +6,7 @@ namespace Anviz.SDK.Responses
     public class Record
     {
         internal const int RECORD_LENGTH = 14;
+        internal const int TEMPERATURE_RECORD_LENGTH = 18;
         internal const int MAX_RECORDS = 25;
 
         public ulong UserCode { get; set; }
@@ -33,6 +34,13 @@ namespace Anviz.SDK.Responses
         /// </summary>
         public bool OpensDoor => (RecordType & 0x80) != 0;
 
+        /// <summary>
+        /// For IRT Devices (Tested at Facepass7 IRT)
+        /// </summary>
+        public double? Temperature { get; set; }
+        public byte? IsMask { get; set; }
+        public byte? WhyNoOpen { get; set; }
+
         internal Record(byte[] data, int offset)
         {
             UserCode = Bytes.Read(Bytes.Split(data, offset, 5));
@@ -41,6 +49,19 @@ namespace Anviz.SDK.Responses
             BackupCode = data[offset + 9];
             RecordType = data[offset + 10];
             WorkType = Bytes.Read(Bytes.Split(data, offset + 11, 3));
+
+        }
+        // extended constructor for IRT devices
+        public static Record FromTemperatureRecord(byte[] data, int offset)
+        {
+            var record = new Record(data, offset);
+
+            var rawTemp = (data[offset + 14] << 8) | data[offset + 15];
+            record.Temperature = rawTemp > 0 ? rawTemp / 10.0 : (double?)null;
+            record.IsMask = data[offset + 16];
+            record.WhyNoOpen = data[offset + 17];
+
+            return record;
         }
 
         internal byte[] ToArray()
