@@ -27,5 +27,29 @@ namespace Anviz.SDK.Tests
             Assert.Equal(1, record.Status);
             Assert.Equal(8, record.BackupCode);
         }
+
+
+        [Fact]
+        public void FromTemperatureRecord_ParsesIrtFieldsCorrectly()
+        {
+            var data = new byte[]
+            {
+                0x00, 0x00, 0x00, 0x01, 0x26, // UserCode: 294
+                0x32, 0xB6, 0x4F, 0xF6,       // DateTime
+                0x10,                         // BackupCode: Face
+                0x00,                         // RecordType: In
+                0x00, 0x00, 0x00,             // WorkCode: 0
+                0x01, 0x6C,                   // Temperature: 364 -> 36.4 °C
+                0x02,                         // IsMask: 2
+                0x00                          // WhyNoOpen: 0
+            };
+
+            var record = Record.FromTemperatureRecord(data, 0);
+
+            Assert.Equal(294UL, record.UserCode);
+            Assert.Equal(36.4, record.Temperature);
+            Assert.Equal((byte)0x02, record.IsMask);
+            Assert.Equal((byte)0x00, record.WhyNoOpen);
+        }
     }
 }
